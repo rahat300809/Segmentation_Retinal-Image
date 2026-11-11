@@ -1,0 +1,12 @@
+# Local backup and IDE files
+*.backup
+.vscode/
+
+# Python / Jupyter checkpoints
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Local OS artifacts
+Thumbs.db
+.DS_Store
