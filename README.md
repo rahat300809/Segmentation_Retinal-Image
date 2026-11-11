@@ -80,17 +80,19 @@ All experiments are implemented and executed sequentially in [`Segmantation.ipyn
 | **0.10** | 0.450 | 80.31% | 81.17% | 79.47% | 76.60% |
 | **0.20** | 0.425 | 79.04% | 73.36% | **85.67%** | **76.95%** |
 
-### 5. Skeleton Connectivity Analysis (`21_training.tif`)
+### 5. Skeleton Connectivity & Gap Analysis (`21_training.tif`)
 
-Comparing vessel fragmentation using `skimage.morphology.skeletonize` and 8-connected component labeling (`scipy.ndimage.label`):
+Comparing vessel fragmentation, endpoints, and branch points inside the valid retinal FOV using `skimage.morphology.skeletonize` and 8-connected component labeling (`scipy.ndimage.label`):
 
-| Model Checkpoint | Threshold | Connected Components (Fragments) | Skeleton Pixels |
-| :--- | :---: | :---: | :---: |
-| Ground Truth (`21_manual1.gif`) | — | 19 | 7,774 |
-| Baseline U-Net (`baseline_fold1.pth`) | 0.600 | 156 | 6,162 |
-| **U-Net + clDice (`cldice_fold1.pth`)** | 0.475 | **70** *(~55% fewer breaks)* | **6,796** |
+| Model Checkpoint | Threshold | Connected Components | Skeleton Pixels | Endpoints | Branch Points |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Ground Truth (`21_manual1.gif`) | — | 19 | 7,774 | 122 | 583 |
+| Baseline U-Net (`baseline_fold1.pth`) | 0.600 | 156 | 6,162 | 287 | 278 |
+| U-Net + clDice (`cldice_weight_0.1_fold1.pth`) | 0.525 | 125 | 6,415 | 264 | 259 |
+| **U-Net + clDice (`cldice_fold1.pth`)** | 0.475 | **70** *(~55% fewer breaks)* | **6,796** | — | — |
 
-Adding the topology-preserving `clDice` loss cuts vessel fragmentation more than in half (`156 -> 70` disconnected segments) while recovering thinner vessel branches.
+* **Vessel Gap & Orientation Analysis (Baseline Fold 1):** Detected `247` endpoint nodes and `204` candidate vessel-gap pairs (`148` with valid orientation estimates; `40` well-aligned candidates within `0°–30°`, mean alignment score `75.13°`).
+* **GT Component Matching (FOV-masked):** Moving from Baseline (`156` components: `131` single-GT, `5` multi-GT merges, `20` unmatched) to `clDice` (`lambda=0.10`, `125` components: `96` single-GT, `6` multi-GT merges, `23` unmatched) reduces broken endpoints (`287 -> 264`) and recovers additional thin vessel skeleton (`6,162 -> 6,415` pixels).
 
 ---
 
@@ -98,7 +100,7 @@ Adding the topology-preserving `clDice` loss cuts vessel fragmentation more than
 
 | File | Description |
 | :--- | :--- |
-| [`Segmantation.ipynb`](Segmantation.ipynb) | Full notebook containing all 180+ cells, plots, training curves, evaluations, and a pinned **Master Restart Cell** at the top |
+| [`Segmantation.ipynb`](Segmantation.ipynb) | Full notebook containing all 200 cells, plots, training curves, gap/orientation diagnostics, and a pinned **Master Restart Cell** at the top |
 | [`Retinal_Segmentation_Report.pdf`](Retinal_Segmentation_Report.pdf) | Generated ReportLab evaluation summary PDF |
 | [`temp_segmentation_plot.png`](temp_segmentation_plot.png) | Fold 1 Baseline U-Net visual comparison panel |
 | [`output.png`](output.png) | 6-panel probability map and error overlay plot |
@@ -124,3 +126,4 @@ Download the DRIVE dataset via `kagglehub`:
 import kagglehub
 path = kagglehub.dataset_download("andrewmvd/drive-digital-retinal-images-for-vessel-extraction")
 ```
+
