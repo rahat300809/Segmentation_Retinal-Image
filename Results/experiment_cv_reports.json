@@ -1,0 +1,140 @@
+{
+    "random_forest_cv": {
+        "1": {
+            "threshold": 0.675,
+            "dice": 0.7132,
+            "precision": 0.788,
+            "recall": 0.6513
+        },
+        "2": {
+            "threshold": 0.675,
+            "dice": 0.6853,
+            "precision": 0.8045,
+            "recall": 0.5969
+        },
+        "3": {
+            "threshold": 0.7,
+            "dice": 0.6338,
+            "precision": 0.6292,
+            "recall": 0.6384
+        },
+        "4": {
+            "threshold": 0.65,
+            "dice": 0.6747,
+            "precision": 0.7349,
+            "recall": 0.6236
+        },
+        "5": {
+            "threshold": 0.8,
+            "dice": 0.7166,
+            "precision": 0.8794,
+            "recall": 0.6046
+        }
+    },
+    "unet_baseline_cv": {
+        "1": {
+            "threshold": 0.55,
+            "dice": 0.795,
+            "precision": 0.7432,
+            "recall": 0.8544
+        },
+        "2": {
+            "threshold": 0.375,
+            "dice": 0.7783,
+            "precision": 0.7887,
+            "recall": 0.7681
+        },
+        "3": {
+            "threshold": 0.45,
+            "dice": 0.6951,
+            "precision": 0.6188,
+            "recall": 0.793
+        },
+        "4": {
+            "threshold": 0.55,
+            "dice": 0.763,
+            "precision": 0.7905,
+            "recall": 0.7374
+        },
+        "5": {
+            "threshold": 0.55,
+            "dice": 0.7748,
+            "precision": 0.8395,
+            "recall": 0.7194
+        }
+    },
+    "topomask_cv": {
+        "1": {
+            "threshold": 0.325,
+            "best_epoch": 20,
+            "dice": 0.770479531810002,
+            "precision": 0.6993898295778225,
+            "recall": 0.8576562776173924
+        },
+        "2": {
+            "threshold": 0.2,
+            "best_epoch": 18,
+            "dice": 0.7722178172849737,
+            "precision": 0.7421425070457052,
+            "recall": 0.8048336863087081
+        },
+        "3": {
+            "threshold": 0.35,
+            "best_epoch": 20,
+            "dice": 0.6302701215194462,
+            "precision": 0.5027277058895961,
+            "recall": 0.8445273855562551
+        },
+        "4": {
+            "threshold": 0.55,
+            "best_epoch": 20,
+            "dice": 0.752683957017488,
+            "precision": 0.8096412721503642,
+            "recall": 0.7032136971250686
+        },
+        "5": {
+            "threshold": 0.525,
+            "best_epoch": 18,
+            "dice": 0.7805746224749951,
+            "precision": 0.8453026940353188,
+            "recall": 0.7250544225742105
+        }
+    },
+    "cldice_cv": {
+        "1": {
+            "threshold": 0.475,
+            "best_epoch": 19,
+            "dice": 0.7952203404358108,
+            "precision": 0.7402799941970115,
+            "recall": 0.8589692873555479
+        },
+        "2": {
+            "threshold": 0.375,
+            "best_epoch": 19,
+            "dice": 0.7782219555277592,
+            "precision": 0.7921746087734542,
+            "recall": 0.7647522943399361
+        },
+        "3": {
+            "threshold": 0.3,
+            "best_epoch": 20,
+            "dice": 0.6779356995180705,
+            "precision": 0.5654093869409531,
+            "recall": 0.8463800701501933
+        },
+        "4": {
+            "threshold": 0.675,
+            "best_epoch": 19,
+            "dice": 0.7240031859561343,
+            "precision": 0.8698667968298416,
+            "recall": 0.6200329609961546
+        },
+        "5": {
+            "threshold": 0.725,
+            "best_epoch": 20,
+            "dice": 0.7890480814812428,
+            "precision": 0.7974936737124144,
+            "recall": 0.780779495213546
+        }
+    }
+}
