@@ -1,0 +1,5 @@
+Method,Dice,clDice,Betti0_Err,False_Merges,Bridge_Prec(%)
+1. Base (DropoutUNet+clDice),0.7512±0.0581,0.7563±0.0661,134.8±71.5,-,-
+2. Morphological Closing,0.7471±0.0608,0.7535±0.0648,106.2±48.5,-,-
+3. Naive Dist Bridging,0.7513±0.0585,0.7531±0.0671,80.3±37.6,425,62.02
+4. Ours (Optimal Safe),0.7516±0.0580,0.7568±0.0659,118.2±65.4,56,82.72

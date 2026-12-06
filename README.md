@@ -1,10 +1,30 @@
-# Retinal Blood Vessel Segmentation (DRIVE)
+# Uncertainty- and Orientation-Guided Topological Reconnection for Retinal Vessel Segmentation
 
-End-to-end experimental pipeline comparing classical vessel enhancement, Random Forest pixel classification, Baseline U-Net, TopoMask augmentation, and **clDice topology-preserving loss** for retinal blood vessel segmentation on the **DRIVE** dataset.
+[![Datasets](https://img.shields.io/badge/Datasets-DRIVE%20%7C%20CHASE__DB1-blue.svg)](#cross-dataset-generalization-chase_db1)
+[![Framework](https://img.shields.io/badge/PyTorch-2.11%20%7C%20CUDA%2012.8-ee4c2c.svg)](#environment)
+[![Topology](https://img.shields.io/badge/Metric-clDice%20%7C%20Betti--0%20%7C%20Dice-2ca02c.svg)](#quantitative-results)
+
+A **"Prevention + Cure"** retinal vessel segmentation and topological repair framework built on **PyTorch**. Instead of relying on pixel-overlap losses alone (which achieve ~80% Dice while shattering thin capillaries into disconnected fragments), this project combines **clDice-regularized `DropoutUNet` training** with a **model-agnostic, uncertainty- and path-orientation-guided topological reconnection module** evaluated across **DRIVE** ($n=20$ 5-fold OOF) and **CHASE_DB1** ($n=14$ zero-tune external test).
 
 ---
 
-## Visual Preview (`21_training.tif` — Fold 1)
+## Visual Highlights
+
+### 1. Held-Out Test Set Capillary Reconnection (`DRIVE` Fold 1: Images `21`, `22`, `36`, `38`)
+
+![Held-Out Test Set Visual Gallery](Results/final_test_visual_gallery.png)
+
+*Columns: Ground Truth (left), Base Segmentation Before Reconnection (middle), and Repaired Segmentation with **safe bridges highlighted in bright green** (right). Across all 4 unseen test images, **99 fragmented components were united (`418 -> 319`) at 96.91% bridge precision (`94/97` true joins, only 3 false merges)**.*
+
+![Held-Out Test Set 3-Panel Summary](Results/final_test_reconnection_summary.png)
+
+### 2. Full 5-Fold Cross-Validation Benchmark (`DRIVE`, $n = 20$ Out-of-Fold Images)
+
+![Q1 5-Fold Benchmark Figure](Results/Q1_Paper/Q1_DRIVE_5Fold_Benchmark_Figure.png)
+
+*(A) Morphological Closing (`0.7535`) and Naive Euclidean Bridging (`0.7531`) degrade `clDice` below the Base model (`0.7563`), whereas **Ours (`0.7568`)** is the only method to improve topology; (B) Paired `Betti-0` error reduction ($p = 0.00008$); (C) **86.8% reduction in False Merges** (`425 -> 56 FP`, $p = 0.00009$).*
+
+### 3. Baseline Pixel-Level Error Audit (`21_training.tif` — Fold 1)
 
 ![Baseline U-Net Fold 1 Segmentation Overview](temp_segmentation_plot.png)
 
@@ -14,96 +34,97 @@ End-to-end experimental pipeline comparing classical vessel enhancement, Random 
 
 ---
 
-## Methods & Experimental Pipeline
+## Core Novelty & Pipeline Architecture ("Prevention + Cure")
 
-All experiments are implemented and executed sequentially in [`Segmantation.ipynb`](Segmantation.ipynb) using **5-fold cross-validation** across the 20 labeled DRIVE training images (`584 × 565` pixels; 16 outer-train / 4 outer-test per fold, with an inner split of 12 train / 4 validation for early stopping and validation threshold selection):
-
-1. **Classical Vessel Filtering (Frangi / Channel Comparison)**  
-   Green-channel extraction and RGB mean/median fusion baselines.
-2. **Random Forest Pixel Classifier**  
-   8 hand-crafted pixel features trained inside the valid retinal FOV mask across 5 folds.
-3. **Baseline U-Net (`base_channels=16`, ~1.94M parameters)**  
-   Trained with Masked BCE + Dice loss (`AdamW`, `lr=1e-3`, `weight_decay=1e-4`, up to 20 epochs with early stopping patience 5).
-4. **U-Net + TopoMask Augmentation**  
-   Topology-aware vessel masking augmentation during training (`skan` + morphological skeleton branches).
-5. **U-Net + clDice (Centerline Dice) Loss**  
-   Soft-skeletonization (`soft_erode` / iterative morphological thinning) combined with Masked BCE + Dice loss to preserve vessel continuity, evaluated across loss weights `0.05`, `0.10`, and `0.20`.
+1. **Stage 1 — Topological Prevention (`DropoutUNet` + `clDice` Loss):**
+   - A 16-channel `DropoutUNet` (`p = 0.2` Spatial `Dropout2d`) trained with Masked BCE + Soft-Dice + Soft-clDice ($\lambda = 0.10$) cuts baseline fragmentation on `21_training.tif` by ~55% (`156 -> 70` components) and provides 30-pass **Monte Carlo Dropout** predictive probability maps and epistemic uncertainty (`Variance` and `Mutual Information`).
+2. **Stage 2 — Candidate Gap Extraction & Dual-Orientation Estimation:**
+   - Extracts 8-connected skeleton endpoints across distinct connected components (`2 <= d <= 12 px`) and deduplicates nearby pairs via `DBSCAN (eps=5, min_samples=2)`.
+   - Uses **7-step inward Skeleton Path-Walk Traversal** (with **Local Radius Covariance PCA** as a short-branch fallback) to estimate true vessel flow angles without distortion from adjacent crossings (e.g., Image 25 Candidate 1: Radius PCA = `0.2410` vs. Path-Walk = `0.9873`).
+3. **Stage 3 — Five-Gate Safety Guardrails (`No False Merging` & `No False Separation`):**
+   - **Component Confidence & Area Guard:** `Area >= 5 px` and Threshold-Adaptive `Comp Mean Prob >= threshold + 0.05`.
+   - **Distance Limit:** `Gap Distance <= 12.0 px`.
+   - **Interior Mean Probability:** `Gap Mean Prob >= max(0.30, threshold - 0.15)`.
+   - **Bottleneck Minimum Probability Guard:** Every interior bridge pixel must satisfy `MinPx >= 0.20` to prevent bridging dark background gaps.
+   - **Directional Collinearity:** `Orientation Score >= 0.65`.
 
 ---
 
 ## Quantitative Results
 
-### 1. Classical Green-Channel Baseline (Single Image Reference)
+### 1. Held-Out Unseen Test Set (`DRIVE` Fold 1: `21`, `22`, `36`, `38`)
 
-| Method | Dice | Precision | Recall |
-| :--- | :---: | :---: | :---: |
-| **Green Channel Only** | **0.6683** | **0.7556** | 0.5990 |
-| RGB Median Fusion | 0.6124 | 0.6377 | 0.5890 |
-| RGB Mean Fusion | 0.6059 | 0.6000 | **0.6119** |
+| Test Image | Reconnection Precision | Pixel Dice (`Before -> After`) | clDice (`Before -> After`) | Breaks Repaired (`Comp Before -> After`) |
+| :--- | :---: | :---: | :---: | :---: |
+| **`21_training.tif`** | **100.00%** (17/17, 0 FP) | `0.80517 -> 0.80543` | `0.83396 -> 0.83466` | **17** (`95 -> 78`) |
+| **`22_training.tif`** | **100.00%** (27/27, 0 FP) | `0.78565 -> 0.78604` | `0.74564 -> 0.74632` | **29** (`111 -> 82`) |
+| **`36_training.tif`** | **92.00%** (23/25, 2 FP) | `0.81278 -> 0.81335` | `0.83313 -> 0.83353` | **25** (`105 -> 80`) |
+| **`38_training.tif`** | **96.43%** (27/28, 1 FP) | `0.79489 -> 0.79635` | `0.82363 -> 0.82648` | **28** (`107 -> 79`) |
+| **Overall (`n = 4`)** | **96.91%** (`94/97` TP, `3` FP) | **`0.79962 -> 0.80029`** (`+0.00067`) | **`0.80909 -> 0.81025`** (`+0.00116`) | **99** (`418 -> 319`) |
 
-### 2. 5-Fold Cross-Validation Summary (`experiment_cv_reports.json`)
+### 2. Multi-Backbone Plug-and-Play Proof (`DRIVE` Fold 1 Held-Out Test)
 
-| Model | Mean Dice (± Std) | Mean Precision | Mean Recall |
-| :--- | :---: | :---: | :---: |
-| Random Forest (8 features) | 0.6847 (± 0.0301) | **0.7672** | 0.6230 |
-| **Baseline U-Net** | **0.7612** (± 0.0346) | 0.7561 | 0.7745 |
-| U-Net + TopoMask | 0.7412 (± 0.0562) | 0.7198 | **0.7871** |
-| U-Net + clDice | 0.7529 (± 0.0452) | 0.7530 | 0.7742 |
+| Backbone Architecture | Post-Processing Method | Mean Dice | Mean clDice | Betti-0 Error | False Merges (FP) | Bridge Precision |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| Baseline U-Net | Base (None) | `0.80046` | `0.81048` | `167.8` | — | — |
+| Baseline U-Net | Naive Distance Bridging | `0.80125` | `0.81001` | `100.8` | `31` | `87.80%` |
+| Baseline U-Net | **Ours (Safe Reconnect)** | `0.80101` | **`0.81084`** | `132.8` | **`12`** | **`90.77%`** |
+| clDice U-Net (`w=0.1`) | Base (None) | `0.80004` | `0.82337` | `136.0` | — | — |
+| clDice U-Net (`w=0.1`) | Morph Closing (`r=2`) | `0.80066` | `0.82439` | `103.2` | — | — |
+| clDice U-Net (`w=0.1`) | **Ours (Safe Reconnect)** | **`0.80087`** | **`0.82482`** | `107.0` | **`7`** | **`93.86%`** |
+| DropoutUNet (`MC=30`) | Base (None) | `0.79478` | `0.80690` | `107.0` | — | — |
+| DropoutUNet (`MC=30`) | Morph Closing (`r=2`) | `0.79255` | `0.80634` | `79.0` | — | — |
+| DropoutUNet (`MC=30`) | **Ours (Safe Reconnect)** | **`0.79537`** | **`0.80800`** | `85.2` | **`1`** | **`98.84%`** |
+
+### 3. Full 5-Fold Cross-Validation on `DRIVE` (`n = 20` Out-of-Fold Images)
+
+| Method | Pixel Dice (`Mean ± SD`) | clDice (`Mean ± SD`) | Betti-0 Error | False Merges (FP) | Bridge Precision |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| 1. Base (`DropoutUNet + clDice`) | `0.7512 ± 0.0581` | `0.7563 ± 0.0661` | `134.8 ± 71.5` | — | — |
+| 2. Morphological Closing (`r=2`) | `0.7471 ± 0.0608` | `0.7535 ± 0.0648` | `106.2 ± 48.5` | — | — |
+| 3. Naive Distance Bridging | `0.7513 ± 0.0585` | `0.7531 ± 0.0671` | `80.4 ± 37.6` | `425` | `62.02%` |
+| **4. Ours (Optimal Safe)** | **`0.7516 ± 0.0580`** | **`0.7568 ± 0.0659`** | **`118.2 ± 65.4`** | **`56` (`-86.8%`)** | **`82.72%`** (`268/324`) |
+
+- **Wilcoxon Signed-Rank Tests ($n = 20$):** `Dice (Ours > Base)` $p = 0.00010$; `clDice (Ours > Closing)` $p = 0.00071$; `clDice (Ours > Naive)` $p = 0.00059$; `clDice (Ours > Base)` two-sided $p = 0.05826$ / one-sided directional $p = 0.02913$; `Betti-0 Error Reduction` $p = 0.00008$; `False Merge Reduction (Ours < Naive)` $p = 0.00009$.
+
+### 4. Cross-Dataset Generalization (`CHASE_DB1`, $n = 14$ Unseen Test Images — Zero Tuning)
+
+Applied with **identical frozen DRIVE thresholds** (no dataset-specific retuning) to `CHASE_DB1` (`14` train / `14` unseen test, resized `592 × 576`):
+
+| Method | Pixel Dice (`Mean ± SD`) | clDice (`Mean ± SD`) | False Merges (FP) | Bridge Precision |
+| :--- | :---: | :---: | :---: | :---: |
+| 1. Base (`DropoutUNet + clDice`) | `0.6899 ± 0.1195` | `0.6655 ± 0.1450` | — | — |
+| 3. Naive Distance Bridging | `0.6915 ± 0.1187` | `0.6678 ± 0.1447` | `32` | `89.15%` |
+| **4. Ours (Frozen Zero-Tune)** | **`0.6904 ± 0.1194`** ($p = 0.00012$) | **`0.6666 ± 0.1448`** ($p = 0.00012$) | **`5` (`-84.4%`, $p = 0.00201$)** | **`94.68%`** (`89/94` TP) |
 
 <details>
-<summary>Per-Fold Cross-Validation Breakdown (Folds 1–5)</summary>
+<summary>Baseline Comparison &amp; clDice Ablation Details (Classical, Random Forest, 5-Fold UNet)</summary>
 
-| Model | Fold 1 Dice | Fold 2 Dice | Fold 3 Dice | Fold 4 Dice | Fold 5 Dice |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Random Forest | 0.7132 | 0.6853 | 0.6338 | 0.6747 | 0.7166 |
-| Baseline U-Net | 0.7950 | **0.7783** | **0.6951** | **0.7630** | 0.7748 |
-| U-Net + TopoMask | 0.7705 | 0.7722 | 0.6303 | 0.7527 | 0.7806 |
-| U-Net + clDice | **0.7952** | 0.7782 | 0.6779 | 0.7240 | **0.7890** |
+| Model / Method | Mean Dice (± Std) | Mean Precision | Mean Recall |
+| :--- | :---: | :---: | :---: |
+| Green Channel (Single Image Baseline) | `0.6683` | `0.7556` | `0.5990` |
+| Random Forest (8 handcrafted features, 5-Fold) | `0.6847` (± `0.0301`) | `0.7672` | `0.6230` |
+| Baseline U-Net (5-Fold) | `0.7612` (± `0.0346`) | `0.7561` | `0.7745` |
+| U-Net + TopoMask (5-Fold) | `0.7412` (± `0.0562`) | `0.7198` | `0.7871` |
+| U-Net + clDice (5-Fold) | `0.7529` (± `0.0452`) | `0.7530` | `0.7742` |
 
 </details>
-
-### 3. Fold 1 Pooled Evaluation: Baseline U-Net vs. U-Net + clDice
-
-| Metric | Baseline U-Net (`thresh=0.600`) | U-Net + clDice (`thresh=0.475`) | Difference |
-| :--- | :---: | :---: | :---: |
-| **Dice** | **79.99%** | 79.66% | -0.34% |
-| **Precision** | **84.00%** | 75.90% | -8.10% |
-| **Recall** | 76.35% | **83.81%** | **+7.46%** |
-| True Positives (TP) | 90,709 | **99,570** | +8,861 |
-| False Negatives (FN) | 28,102 | **19,241** | -8,861 |
-
-### 4. clDice Loss Weight Ablation Study (Fold 1)
-
-| clDice Weight | Threshold | Dice | Precision | Recall | Test clDice |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| **0.05** | 0.525 | **80.55%** | **81.99%** | 79.15% | 76.77% |
-| **0.10** | 0.450 | 80.31% | 81.17% | 79.47% | 76.60% |
-| **0.20** | 0.425 | 79.04% | 73.36% | **85.67%** | **76.95%** |
-
-### 5. Skeleton Connectivity & Gap Analysis (`21_training.tif`)
-
-Comparing vessel fragmentation, endpoints, and branch points inside the valid retinal FOV using `skimage.morphology.skeletonize` and 8-connected component labeling (`scipy.ndimage.label`):
-
-| Model Checkpoint | Threshold | Connected Components | Skeleton Pixels | Endpoints | Branch Points |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Ground Truth (`21_manual1.gif`) | — | 19 | 7,774 | 122 | 583 |
-| Baseline U-Net (`baseline_fold1.pth`) | 0.600 | 156 | 6,162 | 287 | 278 |
-| U-Net + clDice (`cldice_weight_0.1_fold1.pth`) | 0.525 | 125 | 6,415 | 264 | 259 |
-| **U-Net + clDice (`cldice_fold1.pth`)** | 0.475 | **70** *(~55% fewer breaks)* | **6,796** | — | — |
-
-* **Vessel Gap & Orientation Analysis (Baseline Fold 1):** Detected `247` endpoint nodes and `204` candidate vessel-gap pairs (`148` with valid orientation estimates; `40` well-aligned candidates within `0°–30°`, mean alignment score `75.13°`).
-* **GT Component Matching (FOV-masked):** Moving from Baseline (`156` components: `131` single-GT, `5` multi-GT merges, `20` unmatched) to `clDice` (`lambda=0.10`, `125` components: `96` single-GT, `6` multi-GT merges, `23` unmatched) reduces broken endpoints (`287 -> 264`) and recovers additional thin vessel skeleton (`6,162 -> 6,415` pixels).
 
 ---
 
 ## Repository Structure
 
-| File | Description |
+| File / Folder | Description |
 | :--- | :--- |
-| [`Segmantation.ipynb`](Segmantation.ipynb) | Full notebook containing all 200 cells, plots, training curves, gap/orientation diagnostics, and a pinned **Master Restart Cell** at the top |
-| [`Retinal_Segmentation_Report.pdf`](Retinal_Segmentation_Report.pdf) | Generated ReportLab evaluation summary PDF |
-| [`temp_segmentation_plot.png`](temp_segmentation_plot.png) | Fold 1 Baseline U-Net visual comparison panel |
-| [`output.png`](output.png) | 6-panel probability map and error overlay plot |
+| [`Segmantation.ipynb`](Segmantation.ipynb) | Main research notebook (Cells 0–369): classical baselines, 5-fold U-Net/clDice training, MC Dropout, dual orientation, Image 25 validation, held-out test reconnection, and interactive image upload evaluation |
+| [`Segmantation_Q1_Experiments.ipynb`](Segmantation_Q1_Experiments.ipynb) | Extended Q1 validation suite: Multi-backbone plug-and-play comparison, full 20-image 5-fold OOF benchmark, Wilcoxon significance tests, and external `CHASE_DB1` validation |
+| [`Results/`](Results/) | Exported metrics CSVs (`final_test_reconnection_results.csv`, `experiment_cv_reports.json`) and test visualizations (`final_test_reconnection_summary.png`, `final_test_visual_gallery.png`) |
+| [`Results/Q1_Paper/`](Results/Q1_Paper/) | Q1 benchmark CSVs (`drive_5fold_summary_table.csv`, `drive_5fold_20images_per_image.csv`, `chase_db1_14test_results.csv`) and 300 DPI benchmark figure |
+| [`Q1_2025_2026_Methodology_Shortlist_and_Novelty_Report.pdf`](Q1_2025_2026_Methodology_Shortlist_and_Novelty_Report.pdf) | Structured 2025–2026 Q1 literature comparison & novelty report PDF |
+| [`Q1_Journal_Research_Gap_Novelty_and_Manuscript_Analysis.docx`](Q1_Journal_Research_Gap_Novelty_and_Manuscript_Analysis.docx) | Full Q1 journal research-gap, novelty, and reviewer-defense manuscript dossier (`.docx`) |
+| [`AMADER_NOVELTY_REPORT_BN.pdf`](AMADER_NOVELTY_REPORT_BN.pdf) / [`AMADER_NOVELTY_REPORT_BN.md`](AMADER_NOVELTY_REPORT_BN.md) | Comprehensive Bengali summary of novelties & 2025–2026 comparison |
+| [`RESEARCH_PROJECT_ANALYSIS_BN.md`](RESEARCH_PROJECT_ANALYSIS_BN.md) | Detailed Bengali project background & hypothesis analysis |
+| [`Q1_Reference_Papers_2025_2026/`](Q1_Reference_Papers_2025_2026/) | 10 curated 2025–2026 open-access reference PDFs (`IEEE TMI 2025`, `WACV 2026`, `UGCP 2026`, `FPG-Seg 2026`, etc.) |
 
 ---
 
@@ -115,15 +136,11 @@ Tested locally on **NVIDIA GeForce RTX 5060** with:
 - **PyTorch**: `2.11.0+cu128` (CUDA `12.8`)
 - **Core Packages**: `numpy`, `pandas`, `matplotlib`, `pillow`, `scikit-image`, `scipy`, `scikit-learn`, `skan`, `kagglehub`, `joblib`, `reportlab`
 
-### Resuming Without Re-training
-[`Segmantation.ipynb`](Segmantation.ipynb) includes a pinned **Master Restart Cell** at the very top of the notebook:
-1. Run the first code cell (**`📌 MASTER RESTART CELL`**) once to import libraries, initialize CUDA, define the `UNet` architecture, and load saved checkpoints & default inference variables (`pred`, `truth`, `prob`, `record`, `baseline_model`, `cldice_model`).
-2. Jump directly to any downstream analysis or skeleton visualization cell without re-running the full 5-fold training pipeline.
+### Running Without Re-Training
+[`Segmantation.ipynb`](Segmantation.ipynb) contains a pinned **Master Restart Cell** at the top of the notebook:
+1. Run the first code cell (**`📌 MASTER RESTART CELL`**) once to initialize CUDA, load `UNet` / `DropoutUNet` checkpoints, and restore cached state variables.
+2. Jump directly to any downstream gap-reconnection, test-set evaluation, or Q1 experiment cell.
 
-### Dataset Setup
-Download the DRIVE dataset via `kagglehub`:
-```python
-import kagglehub
-path = kagglehub.dataset_download("andrewmvd/drive-digital-retinal-images-for-vessel-extraction")
-```
-
+### Datasets
+- **DRIVE:** `kagglehub.dataset_download("andrewmvd/drive-digital-retinal-images-for-vessel-extraction")`
+- **CHASE_DB1:** Open-access dataset via Hugging Face (`Zomba/CHASE_DB1-retinal-dataset`) — auto-fetched in `Q1 EXP 4`.
