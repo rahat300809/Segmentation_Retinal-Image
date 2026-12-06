@@ -10,7 +10,15 @@ A **"Prevention + Cure"** retinal vessel segmentation and topological repair fra
 
 ## Visual Highlights
 
-### 1. Held-Out Test Set Capillary Reconnection (`DRIVE` Fold 1: Images `21`, `22`, `36`, `38`)
+### 1. Final Vessel Joining Showcase (Zoomed-In Before vs. After Reconnection)
+
+The close-up patches below show the **final topological joining stage** on unseen DRIVE test vessels (`21`, `22`, `36`) where broken capillaries (`4–10 px` gaps) are safely stitched together without false merges:
+
+![Zoomed-In Vessel Joining Showcase](Results/vessel_joining_closeup_showcase.png)
+
+*Columns: **1. Raw Fundus Patch (RGB)** with endpoint markers (cyan); **2. Ground Truth** proving anatomical continuity; **3. Before Joining** showing broken vessel tips (red dots); **4. After Safe Joining** showing the repaired **bright green bridges** gated by Path-Walk Orientation (`0.95–0.99`), Gap Probability (`0.33–0.43`), and Bottleneck Minimum Probability (`>= 0.20`).*
+
+### 2. Full-Image Held-Out Test Set Reconnection (`DRIVE` Fold 1: Images `21`, `22`, `36`, `38`)
 
 ![Held-Out Test Set Visual Gallery](Results/final_test_visual_gallery.png)
 
@@ -18,13 +26,13 @@ A **"Prevention + Cure"** retinal vessel segmentation and topological repair fra
 
 ![Held-Out Test Set 3-Panel Summary](Results/final_test_reconnection_summary.png)
 
-### 2. Full 5-Fold Cross-Validation Benchmark (`DRIVE`, $n = 20$ Out-of-Fold Images)
+### 3. Full 5-Fold Cross-Validation Benchmark (`DRIVE`, $n = 20$ Out-of-Fold Images)
 
 ![Q1 5-Fold Benchmark Figure](Results/Q1_Paper/Q1_DRIVE_5Fold_Benchmark_Figure.png)
 
 *(A) Morphological Closing (`0.7535`) and Naive Euclidean Bridging (`0.7531`) degrade `clDice` below the Base model (`0.7563`), whereas **Ours (`0.7568`)** is the only method to improve topology; (B) Paired `Betti-0` error reduction ($p = 0.00008$); (C) **86.8% reduction in False Merges** (`425 -> 56 FP`, $p = 0.00009$).*
 
-### 3. Baseline Pixel-Level Error Audit (`21_training.tif` — Fold 1)
+### 4. Baseline Pixel-Level Error Audit (`21_training.tif` — Fold 1)
 
 ![Baseline U-Net Fold 1 Segmentation Overview](temp_segmentation_plot.png)
 
@@ -47,6 +55,16 @@ A **"Prevention + Cure"** retinal vessel segmentation and topological repair fra
    - **Interior Mean Probability:** `Gap Mean Prob >= max(0.30, threshold - 0.15)`.
    - **Bottleneck Minimum Probability Guard:** Every interior bridge pixel must satisfy `MinPx >= 0.20` to prevent bridging dark background gaps.
    - **Directional Collinearity:** `Orientation Score >= 0.65`.
+
+```mermaid
+flowchart LR
+    A["30-Pass MC Dropout<br/>(Mean Prob & Uncertainty)"] --> B["Skeletonization &<br/>8-Neighbor Endpoints"]
+    B --> C["Pair Candidates (2–12 px)<br/>+ DBSCAN Deduplication"]
+    C --> D["Dual Orientation<br/>(7-Step Path-Walk + PCA)"]
+    D --> E{"5-Gate Safety Check:<br/>Area>=5, CompProb>=th+0.05,<br/>GapMean>=0.30, MinPx>=0.20, Ori>=0.65"}
+    E -- Pass --> F["Safe Vessel Join<br/>(Bresenham Bridge Drawn)"]
+    E -- Fail --> G["Reject Gap<br/>(Prevent False Merge)"]
+```
 
 ---
 
@@ -118,7 +136,7 @@ Applied with **identical frozen DRIVE thresholds** (no dataset-specific retuning
 | :--- | :--- |
 | [`Segmantation.ipynb`](Segmantation.ipynb) | Main research notebook (Cells 0–369): classical baselines, 5-fold U-Net/clDice training, MC Dropout, dual orientation, Image 25 validation, held-out test reconnection, and interactive image upload evaluation |
 | [`Segmantation_Q1_Experiments.ipynb`](Segmantation_Q1_Experiments.ipynb) | Extended Q1 validation suite: Multi-backbone plug-and-play comparison, full 20-image 5-fold OOF benchmark, Wilcoxon significance tests, and external `CHASE_DB1` validation |
-| [`Results/`](Results/) | Exported metrics CSVs (`final_test_reconnection_results.csv`, `experiment_cv_reports.json`) and test visualizations (`final_test_reconnection_summary.png`, `final_test_visual_gallery.png`) |
+| [`Results/`](Results/) | Exported metrics CSVs (`final_test_reconnection_results.csv`, `experiment_cv_reports.json`) and joining visualizations (`vessel_joining_closeup_showcase.png`, `final_test_reconnection_summary.png`, `final_test_visual_gallery.png`) |
 | [`Results/Q1_Paper/`](Results/Q1_Paper/) | Q1 benchmark CSVs (`drive_5fold_summary_table.csv`, `drive_5fold_20images_per_image.csv`, `chase_db1_14test_results.csv`) and 300 DPI benchmark figure |
 | [`Q1_2025_2026_Methodology_Shortlist_and_Novelty_Report.pdf`](Q1_2025_2026_Methodology_Shortlist_and_Novelty_Report.pdf) | Structured 2025–2026 Q1 literature comparison & novelty report PDF |
 | [`Q1_Journal_Research_Gap_Novelty_and_Manuscript_Analysis.docx`](Q1_Journal_Research_Gap_Novelty_and_Manuscript_Analysis.docx) | Full Q1 journal research-gap, novelty, and reviewer-defense manuscript dossier (`.docx`) |
