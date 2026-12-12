@@ -1,0 +1,23 @@
+{
+  "lambda_crc": 0.7207133764845441,
+  "alpha": 0.15,
+  "lambda_ltt": Infinity,
+  "n_calibration_images": 8,
+  "calibration_images": [
+    "27_training.tif",
+    "37_training.tif",
+    "40_training.tif",
+    "25_training.tif",
+    "35_training.tif",
+    "28_training.tif",
+    "32_training.tif",
+    "34_training.tif"
+  ],
+  "on_calibration_set": {
+    "threshold": 0.7207133764845441,
+    "accepted_per_image": 90.25,
+    "fp_per_image": 31.125,
+    "fp_per_candidate": 0.04349869987800843,
+    "false_merge_proportion": 0.235697330298218
+  }
+}

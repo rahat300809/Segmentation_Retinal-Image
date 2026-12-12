@@ -1,0 +1,30 @@
+# CHASE_DB1 at native 999 x 960. protocol "20/8" (common) or "14/14" (original report).
+loader:
+  protocol: "20/8"
+train:
+  model: dropout_unet       # Dropout2d after every block; MC dropout at test time
+  base_channels: 16
+  dropout_rate: 0.2
+  lr: 0.001
+  weight_decay: 0.0001
+  max_epochs: 20
+  patience: 5
+  batch_size: 2
+  cldice_weight: 0.10       # same meaning as lambda = 0.10 in the report
+  skel_recall_weight: 0.0
+  augment: true
+  n_inner_val: 4
+  refit_on_all: true
+candidates:
+  max_dist: 15
+  min_dist: 2
+  endpoint_to_segment: true
+  one_per_pair: true
+  path: geodesic
+  true_join_frac: 0.8
+  gt_tol: 2
+  ref_max_gt_path: 20
+methods:
+  closing_radius: 2
+  naive_distance: 12
+  geodesic_min_prob: 0.2

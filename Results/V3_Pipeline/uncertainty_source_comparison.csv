@@ -1,0 +1,5 @@
+Uncertainty Source,Sec/Img,ECE,Brier,Error AUROC (Entropy),Learned clDice,Learned Prec,Learned Recall
+none (1-pass),0.02,0.0698,0.0516,,0.7603,0.913,0.02
+mc_dropout (T=30),0.34,0.0778,0.0521,0.8649,0.758,0.758,0.556
+tta (8 dihedral),0.1,0.0683,0.0477,0.8483,0.7695,0.853,0.591
+ensemble (3 seeds),0.05,0.0296,0.0441,0.8815,0.7466,0.862,0.592

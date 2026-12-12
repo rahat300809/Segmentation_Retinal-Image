@@ -1,0 +1,14 @@
+numpy>=1.24
+scipy>=1.11
+scikit-image>=0.22
+scikit-learn>=1.3
+pandas>=2.0
+matplotlib>=3.7
+pillow>=10.0
+opencv-python>=4.8
+pyyaml>=6.0
+joblib>=1.3
+statsmodels>=0.14
+torch>=2.1
+pytest>=7.0
+# optional: Betti matching error (https://github.com/nstucki/Betti-matching-3D)

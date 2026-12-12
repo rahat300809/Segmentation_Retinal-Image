@@ -1,13 +1,31 @@
 # Local backup and IDE files
 *.backup
 .vscode/
+.pytest_cache/
 
 # Python / Jupyter checkpoints
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
+# Large model weights / caches (download separately; keep repo lean)
+*.pth
+*.pt
+*.onnx
+*.ckpt
+**/pretrained_weights/**
+Checkpoints*/
+**/Checkpoints*/
+
+# Third-party clones (see external_competitors/README.md)
+external_competitors/Betti-Matching-3D/
+external_competitors/FR-UNet/
+external_competitors/ICCV2023/
+external_competitors/plug-and-play-reco-regularization/
+external_competitors/struct-uncertainty/
+
 # Local OS artifacts
 Thumbs.db
 .DS_Store
+*.log
 

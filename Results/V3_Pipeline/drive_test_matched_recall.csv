@@ -1,0 +1,13 @@
+target_recall,method,actual_recall,precision_strict,bridge_f1,false_merges_per_img
+0.15,Rules-5G margin,0.151,0.955,0.26,0.4
+0.3,Rules-5G margin,0.321,0.919,0.476,1.65
+0.15,"geodesic, probability only",0.165,0.894,0.279,1.1
+0.3,"geodesic, probability only",0.399,0.885,0.55,3.05
+0.5,"geodesic, probability only",0.52,0.878,0.653,4.3
+0.65,"geodesic, probability only",0.657,0.86,0.745,6.45
+0.15,learned scorer,0.204,0.922,0.334,1.1
+0.3,learned scorer,0.314,0.914,0.467,1.9
+0.5,learned scorer,0.534,0.882,0.665,4.55
+0.65,learned scorer,0.662,0.845,0.743,7.8
+0.15,naive distance,0.17,0.922,0.287,0.8
+0.3,naive distance,0.313,0.893,0.464,2.1

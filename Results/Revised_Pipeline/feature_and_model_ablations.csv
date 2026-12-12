@@ -1,0 +1,11 @@
+Ablation,Lambda,Bridges,True,False+Unv,Prec,Recall,F1,clDice,Betti0_Err
+Full Features (logreg),0.721,299,216,83,0.722,0.67,0.695,0.785,117.8
+- Drop probability,0.708,181,136,45,0.751,0.433,0.55,0.783,146.5
+- Drop uncertainty,0.688,329,235,94,0.714,0.727,0.72,0.7846,110.2
+- Drop geometry,0.747,316,222,94,0.703,0.677,0.689,0.7849,113.5
+- Drop orientation,0.718,308,218,90,0.708,0.667,0.687,0.7842,115.2
+- Drop width,0.716,286,209,77,0.731,0.653,0.69,0.785,121.0
+- Drop appearance,0.639,330,223,107,0.676,0.693,0.684,0.7846,109.8
+Scorer: HistGradientBoosting (hgb),0.854,218,158,60,0.725,0.48,0.578,0.7841,135.5
+Labels: Synthetic gaps only,0.662,223,176,47,0.789,0.543,0.644,0.7841,136.5
+Labels: Real OOF gaps only,0.813,295,211,84,0.715,0.657,0.685,0.785,118.8

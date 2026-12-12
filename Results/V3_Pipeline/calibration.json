@@ -1,0 +1,25 @@
+{
+  "lambda_crc": 0.8093537394013489,
+  "alpha": 0.15,
+  "lambda_ltt": Infinity,
+  "n_calibration_images": 10,
+  "calibration_images": [
+    "21_training.tif",
+    "28_training.tif",
+    "25_training.tif",
+    "39_training.tif",
+    "26_training.tif",
+    "40_training.tif",
+    "38_training.tif",
+    "23_training.tif",
+    "30_training.tif",
+    "32_training.tif"
+  ],
+  "on_calibration_set": {
+    "threshold": 0.8093537394013489,
+    "accepted_per_image": 78.8,
+    "fp_per_image": 24.3,
+    "fp_per_candidate": 0.06397479691609904,
+    "false_merge_proportion": 0.24265636991912382
+  }
+}
